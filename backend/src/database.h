@@ -1,4 +1,3 @@
-// All SQL lives behind this class. Data is kept in a single SQLite file.
 #pragma once
 
 #include "schedule.h"
@@ -22,8 +21,8 @@ enum class SaveStatus { Saved, NotFound, Conflict };
 
 struct SaveResult {
     SaveStatus status = SaveStatus::Saved;
-    ClassInfo saved;                  
-    std::vector<Conflict> conflicts;  
+    ClassInfo saved;
+    std::vector<Conflict> conflicts;
 };
 
 class Database {
@@ -37,7 +36,6 @@ public:
                                     const std::string& password_hash);
     std::optional<User> find_user_by_email(const std::string& email);
 
-    // Sessions: who is logged in. Times are seconds since 1970.
     void create_session(const std::string& token_hash, std::int64_t user_id, std::int64_t expires_at);
     std::optional<User> find_user_by_session(const std::string& token_hash, std::int64_t now);
     void delete_session(const std::string& token_hash);

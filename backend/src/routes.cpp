@@ -12,8 +12,8 @@
 #include <utility>
 #include <vector>
 
-using crow::json::rvalue;  
-using crow::json::wvalue;  
+using crow::json::rvalue;
+using crow::json::wvalue;
 namespace {
 
 constexpr std::size_t kMaxBodyBytes = 64 * 1024;
@@ -37,8 +37,6 @@ crow::response error_response(const ApiError& error) {
 std::int64_t now_seconds() {
     return static_cast<std::int64_t>(std::time(nullptr));
 }
-
-
 
 rvalue read_json(const crow::request& req) {
     if (req.body.size() > kMaxBodyBytes) throw ApiError{413, "The request is too large"};
@@ -91,7 +89,6 @@ std::string read_email(const rvalue& body) {
     std::transform(email.begin(), email.end(), email.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
-
     const auto at = email.find('@');
     const auto dot = email.rfind('.');
     const bool has_space = std::any_of(email.begin(), email.end(),
@@ -104,7 +101,7 @@ std::string read_email(const rvalue& body) {
 }
 
 std::string read_new_password(const rvalue& body) {
-    const std::string password = read_raw_text(body, "password");  
+    const std::string password = read_raw_text(body, "password");
     const std::size_t length = character_count(password);
     if (length < 8 || length > 128) {
         throw ApiError{400, "password must be 8 to 128 characters", "password"};
@@ -168,8 +165,6 @@ ClassInfo read_class(const crow::request& req) {
     return info;
 }
 
-
-
 wvalue to_json(const User& user) {
     wvalue json;
     json["id"] = user.id;
@@ -186,11 +181,9 @@ wvalue to_json(const Meeting& meeting) {
     return json;
 }
 
-
 wvalue to_json(const ClassInfo& info);
 wvalue to_json(const Conflict& conflict);
 wvalue to_json(const ScheduleEntry& entry);
-
 
 template <typename T>
 wvalue to_json(const std::vector<T>& items) {
@@ -235,7 +228,6 @@ wvalue to_json(const ScheduleEntry& entry) {
     return json;
 }
 
-// The reply to adding or editing a class.
 crow::response save_response(const SaveResult& result, int success_status) {
     if (result.status == SaveStatus::NotFound) throw ApiError{404, "Class not found"};
 
@@ -252,9 +244,6 @@ crow::response save_response(const SaveResult& result, int success_status) {
     return crow::response(success_status, body);
 }
 
-
-
-// Reads the token from the "Authorization: Bearer <token>" header.
 std::string read_token(const crow::request& req) {
     const std::string prefix = "Bearer ";
     const std::string& header = req.get_header_value("Authorization");
@@ -352,7 +341,7 @@ void register_class_routes(App& app, Database& database) {
             const User user = require_user(req, database);
             ClassInfo info = read_class(req);
             info.id = static_cast<std::int64_t>(id);
-  
+
             if (info.id == 0) throw ApiError{404, "Class not found"};
             return save_response(database.save_class(user.id, std::move(info)), 200);
         });
@@ -365,7 +354,6 @@ void register_class_routes(App& app, Database& database) {
             }
             return crow::response(204);
         });
-
 
     CROW_ROUTE(app, "/api/classes/check-conflicts")
         .methods(crow::HTTPMethod::Post)([&database](const crow::request& req) {
@@ -389,8 +377,6 @@ void register_class_routes(App& app, Database& database) {
             return crow::response(body);
         });
 }
-
-
 
 void register_schedule_routes(App& app, Database& database) {
 
@@ -437,7 +423,7 @@ void register_schedule_routes(App& app, Database& database) {
     });
 }
 
-} 
+}
 
 void register_routes(App& app, Database& database) {
 

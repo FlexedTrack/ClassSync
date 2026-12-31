@@ -1,5 +1,4 @@
 build/
-# The database holds real accounts, so it must never be committed.
 *.db
 *.db-shm
 *.db-wal

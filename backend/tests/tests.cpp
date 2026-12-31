@@ -1,8 +1,3 @@
-// Run with: mingw32-make test
-//
-// Sends requests straight to the routes, with no network and a temporary
-// in-memory database, so running this never touches timetable.db.
-
 #include "auth.h"
 #include "database.h"
 #include "routes.h"
@@ -34,7 +29,6 @@ struct Reply {
     crow::json::rvalue json;
 };
 
-// Acts as the frontend. `token` is sent with every request once it is set.
 struct Client {
     App& app;
     std::string token = "";
@@ -75,7 +69,6 @@ std::string class_body(const std::string& name, const std::string& meetings) {
     return R"({"course_name":")" + name + R"(","meetings":[)" + meetings + "]}";
 }
 
-// Creates an account and returns a client that is logged in to it.
 Client new_user(App& app, const std::string& email) {
     Client client{app};
     const Reply reply = client.post(
@@ -97,7 +90,7 @@ void test_schedule_rules() {
     check(day_of_date("2028-02-29") == 1, "29 Feb 2028 is a Tuesday");
     check(!day_of_date("2026-02-29") && !day_of_date("2026-13-01"), "impossible dates are rejected");
 
-    const Meeting base{0, 540, 600};  // Monday 09:00-10:00
+    const Meeting base{0, 540, 600};
     check(overlaps(base, {0, 570, 630}), "overlap at the end");
     check(overlaps(base, {0, 510, 541}), "overlap at the start by one minute");
     check(overlaps(base, {0, 550, 560}), "slot inside another");
@@ -184,7 +177,6 @@ void test_classes(App& app) {
     check(info["meetings"].size() == 2 && info["meetings"][0]["day"].s() == std::string("Monday"),
           "meetings are sorted by day");
 
-    // Conflicts
     const Reply clash = client.post("/api/classes", class_body("Maths", meeting("Monday", "10:00", "11:00")));
     expect(clash, 409, "overlapping class");
     check(clash.json["conflicts"].size() == 1 &&
@@ -208,7 +200,6 @@ void test_classes(App& app) {
     check(!ignoring.json["has_conflict"].b(), "a class does not clash with itself");
     expect(client.post(check_url, slot + R"(,"class_id":"x"})"), 400, "class_id is text");
 
-    // Editing
     expect(client.put(maths_url, class_body("Maths II", meeting("Monday", "10:45", "11:45"))), 200,
            "move a class so it overlaps its own old time");
     expect(client.put(maths_url, class_body("Maths II", meeting("Wednesday", "10:00", "11:00"))), 409,
@@ -223,7 +214,6 @@ void test_classes(App& app) {
     expect(client.put("/api/classes/0", class_body("X", meeting("Friday", "10:00", "11:00"))), 404,
            "id 0 does not create a class");
 
-    // Validation
     const auto add = [&](const std::string& name, const std::string& meetings) {
         return client.post("/api/classes", class_body(name, meetings));
     };
@@ -241,7 +231,6 @@ void test_classes(App& app) {
                                            meeting("Friday", "10:00", "11:00") + "]}"),
            400, "bad color");
 
-    // Schedules
     const Reply monday = client.get("/api/schedule/daily?date=2026-12-21");
     expect(monday, 200, "daily schedule by date");
     check(monday.json["day"].s() == std::string("Monday") && monday.json["classes"].size() == 2 &&
@@ -259,7 +248,6 @@ void test_classes(App& app) {
               week.json["days"][2]["classes"].size() == 1 && week.json["days"][6]["classes"].size() == 0,
           "weekly timetable");
 
-    // Another student must not see or change any of this.
     Client other = new_user(app, "other@example.com");
     check(other.get("/api/classes").json["classes"].size() == 0, "another user's list is empty");
     expect(other.get(url), 404, "another user cannot read the class");
@@ -269,7 +257,6 @@ void test_classes(App& app) {
     expect(other.post("/api/classes", class_body("Same slot", meeting("Monday", "09:00", "10:00"))), 201,
            "users do not conflict with each other");
 
-    // Deleting
     expect(client.remove(url), 204, "delete a class");
     expect(client.get(url), 404, "a deleted class is gone");
     expect(client.remove(url), 404, "delete twice");
@@ -289,7 +276,6 @@ void test_unknown_addresses(App& app) {
     }
 }
 
-// Many requests for the same slot at the same moment: exactly one may win.
 void test_simultaneous_saves(App& app) {
     Client client = new_user(app, "race@example.com");
     std::vector<int> statuses(16);
@@ -310,7 +296,6 @@ void test_simultaneous_saves(App& app) {
     check(saved == 1 && rejected == 15, "only one of 16 simultaneous saves succeeds");
 }
 
-// Input nobody would type by accident. The server must answer with an error and keep going.
 void test_hostile_input(App& app) {
     Client client = new_user(app, "hostile@example.com");
     const auto repeat = [](const std::string& text, int times) {
@@ -331,7 +316,6 @@ void test_hostile_input(App& app) {
     check(client.get("/api/classes").json["classes"][0]["course_name"].s() == name, "and is stored unchanged");
 }
 
-// Accounts, logins and classes must still be there after the server restarts.
 void test_restart() {
     const auto path = std::filesystem::temp_directory_path() / "timetable_backend_tests.db";
     const auto delete_files = [&] {
@@ -358,7 +342,7 @@ void test_restart() {
     delete_files();
 }
 
-}  // namespace
+}
 
 int main() {
     Database database(":memory:");

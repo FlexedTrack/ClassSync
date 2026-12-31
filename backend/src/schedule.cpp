@@ -12,7 +12,6 @@ namespace {
 const std::array<std::string, 7> kDayNames = {
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
 
-// Reads `length` digits starting at `pos`, or returns -1 if any is not a digit.
 int read_digits(const std::string& text, std::size_t pos, std::size_t length) {
     int value = 0;
     for (std::size_t i = pos; i < pos + length; ++i) {
@@ -22,7 +21,7 @@ int read_digits(const std::string& text, std::size_t pos, std::size_t length) {
     return value;
 }
 
-}  // namespace
+}
 
 std::optional<int> parse_day(const std::string& text) {
     const auto same_letter = [](unsigned char a, unsigned char b) {
@@ -55,10 +54,10 @@ std::optional<int> day_of_date(const std::string& text) {
     const std::chrono::year_month_day date{std::chrono::year{year},
                                            std::chrono::month{static_cast<unsigned>(month)},
                                            std::chrono::day{static_cast<unsigned>(day)}};
-    if (!date.ok()) return std::nullopt;  // e.g. 30 February
+    if (!date.ok()) return std::nullopt;
 
     const std::chrono::weekday weekday{std::chrono::sys_days{date}};
-    return static_cast<int>(weekday.iso_encoding()) - 1;  // ISO: Monday = 1
+    return static_cast<int>(weekday.iso_encoding()) - 1;
 }
 
 std::string day_name(int day) {
@@ -81,7 +80,7 @@ Today today() {
 #endif
     char buffer[16];
     std::strftime(buffer, sizeof buffer, "%Y-%m-%d", &local);
-    return {buffer, (local.tm_wday + 6) % 7};  // tm_wday: Sunday = 0
+    return {buffer, (local.tm_wday + 6) % 7};
 }
 
 bool overlaps(const Meeting& a, const Meeting& b) {

@@ -152,7 +152,6 @@ function Header({ title, navigation }) {
 }
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const byStartTime = (a, b) => api.toMinutes(a.start) - api.toMinutes(b.start);
-// The next class to start from now, looking up to a week ahead. Null if there are no classes.
 function findNextClass(classes) {
   const now = new Date();
   const minutesNow = now.getHours() * 60 + now.getMinutes();
@@ -201,7 +200,6 @@ function QuickTile({ icon, label, onPress }) {
 }
 
 const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
-// The day of the month for each day of this week, Sunday first.
 function datesThisWeek() {
   const now = new Date();
   return days.map((_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + i).getDate());
@@ -227,7 +225,6 @@ function ScheduleScreen({ navigation }) {
   </SafeAreaView>;
 }
 
-// Adds a class, or edits one when opened with navigate('AddClass', { item }).
 function AddClassScreen({ navigation, route }) {
   const { saveClass } = useAppData();
   const editing = route.params?.item;
@@ -415,13 +412,11 @@ export default function App() {
   const [profile, setProfile] = useState(emptyProfile);
   const [reminders, setReminders] = useState([]);
 
-  // Shows the logged-in screens. "details" are profile fields the backend does not store.
   const enter = (user, userClasses, details = {}) => {
     setClasses(userClasses);
     setProfile({ ...emptyProfile, ...details, name: user.name, email: user.email });
     setLoggedIn(true);
   };
-  // Clears everything, so the next person to log in does not see it.
   const leave = () => {
     setLoggedIn(false);
     setClasses([]);

@@ -1,4 +1,3 @@
-// Password hashing and login tokens, built on OpenSSL.
 #pragma once
 
 #include <string>

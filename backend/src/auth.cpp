@@ -12,7 +12,6 @@ namespace {
 
 using Bytes = std::vector<unsigned char>;
 
-
 constexpr int kIterations = 600000;
 constexpr std::size_t kSaltBytes = 16;
 constexpr std::size_t kHashBytes = 32;
@@ -57,7 +56,7 @@ Bytes pbkdf2(const std::string& password, const Bytes& salt, int iterations) {
     return hash;
 }
 
-} 
+}
 
 std::string hash_password(const std::string& password) {
     const Bytes salt = random_bytes(kSaltBytes);
@@ -76,7 +75,7 @@ bool verify_password(const std::string& password, const std::string& stored_hash
 
     const Bytes wanted = from_hex(expected);
     const Bytes actual = pbkdf2(password, from_hex(salt), std::stoi(iterations));
-    
+
     return wanted.size() == actual.size() &&
            CRYPTO_memcmp(wanted.data(), actual.data(), actual.size()) == 0;
 }

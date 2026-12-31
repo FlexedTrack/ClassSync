@@ -34,7 +34,6 @@ const char* const kSchema = R"sql(
     );
     CREATE INDEX IF NOT EXISTS classes_by_user ON classes(user_id);
 
-    -- One row per weekly time slot. Times are minutes since midnight.
     CREATE TABLE IF NOT EXISTS meetings (
         id           INTEGER PRIMARY KEY AUTOINCREMENT,
         class_id     INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
@@ -48,8 +47,6 @@ const char* const kSchema = R"sql(
 const std::string kClassColumns =
     "id, course_code, course_name, instructor, location, color, notes";
 
-// A prepared SQL statement. Values are always passed through bind() and never pasted
-// into the SQL text, which is what prevents SQL injection.
 class Statement {
 public:
     Statement(sqlite3* db, const std::string& sql) : db_(db) {
@@ -59,7 +56,6 @@ public:
     Statement(const Statement&) = delete;
     Statement& operator=(const Statement&) = delete;
 
-    // Each call fills in the next ? in the SQL.
     Statement& bind(std::int64_t value) {
         check(sqlite3_bind_int64(statement_, ++bound_, value));
         return *this;
@@ -70,7 +66,6 @@ public:
         return *this;
     }
 
-    // Runs the statement, or moves to its next row. Returns false when there are no more rows.
     bool step() {
         const int result = sqlite3_step(statement_);
         if (result == SQLITE_ROW) return true;
@@ -97,7 +92,6 @@ private:
     int bound_ = 0;
 };
 
-// Undoes everything since it was created unless commit() is called.
 class Transaction {
 public:
     explicit Transaction(sqlite3* db) : db_(db) { Statement(db_, "BEGIN IMMEDIATE").step(); }
@@ -121,7 +115,6 @@ User read_user(Statement& row) {
     return {row.integer(0), row.text(1), row.text(2), row.text(3)};
 }
 
-// Expects the columns listed in kClassColumns.
 ClassInfo read_class(Statement& row) {
     ClassInfo info;
     info.id = row.integer(0);
@@ -134,7 +127,7 @@ ClassInfo read_class(Statement& row) {
     return info;
 }
 
-}  // namespace
+}
 
 Database::Database(const std::string& path) {
     if (sqlite3_open(path.c_str(), &db_) != SQLITE_OK) {
@@ -144,7 +137,7 @@ Database::Database(const std::string& path) {
     }
     try {
         sqlite3_busy_timeout(db_, 5000);
-        execute("PRAGMA foreign_keys = ON");  // SQLite ignores REFERENCES without this
+        execute("PRAGMA foreign_keys = ON");
         execute("PRAGMA journal_mode = WAL");
         execute(kSchema);
     } catch (...) {
@@ -166,8 +159,6 @@ void Database::execute(const char* sql) {
     }
 }
 
-// --- Users -------------------------------------------------------------------
-
 std::optional<User> Database::create_user(const std::string& name, const std::string& email,
                                           const std::string& password_hash) {
     const std::lock_guard lock(mutex_);
@@ -178,7 +169,7 @@ std::optional<User> Database::create_user(const std::string& name, const std::st
     insert.bind(name).bind(email).bind(password_hash);
     if (!insert.step()) return std::nullopt;
     User user = read_user(insert);
-    insert.step();  // finish the statement so the insert is committed
+    insert.step();
     return user;
 }
 
@@ -189,8 +180,6 @@ std::optional<User> Database::find_user_by_email(const std::string& email) {
     if (!query.step()) return std::nullopt;
     return read_user(query);
 }
-
-// --- Sessions ----------------------------------------------------------------
 
 void Database::create_session(const std::string& token_hash, std::int64_t user_id,
                               std::int64_t expires_at) {
@@ -220,8 +209,6 @@ void Database::delete_expired_sessions(std::int64_t now) {
     const std::lock_guard lock(mutex_);
     Statement(db_, "DELETE FROM sessions WHERE expires_at <= ?").bind(now).step();
 }
-
-// --- Classes -----------------------------------------------------------------
 
 std::vector<Meeting> Database::load_meetings(std::int64_t class_id) {
     std::vector<Meeting> meetings;
@@ -274,8 +261,6 @@ bool Database::delete_class(std::int64_t user_id, std::int64_t class_id) {
 
 SaveResult Database::save_class(std::int64_t user_id, ClassInfo info) {
     const std::lock_guard lock(mutex_);
-    // The conflict check and the save share one transaction. Otherwise two requests arriving
-    // together could both pass the check and leave overlapping classes behind.
     Transaction transaction(db_);
 
     const std::vector<ClassInfo> existing = load_classes(user_id);
@@ -322,7 +307,7 @@ SaveResult Database::save_class(std::int64_t user_id, ClassInfo info) {
                          "VALUES (?, ?, ?, ?)");
         insert.bind(info.id).bind(meeting.day).bind(meeting.start).bind(meeting.end).step();
     }
-    info.meetings = load_meetings(info.id);  // same order as every other response
+    info.meetings = load_meetings(info.id);
 
     transaction.commit();
     return {SaveStatus::Saved, std::move(info), {}};

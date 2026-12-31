@@ -23,7 +23,6 @@ std::uint16_t read_port() {
     return static_cast<std::uint16_t>(port);
 }
 
-
 void require_free_port(const std::string& host, std::uint16_t port) {
     asio::io_context context;
     asio::ip::tcp::acceptor acceptor(context);
@@ -42,7 +41,7 @@ void require_free_port(const std::string& host, std::uint16_t port) {
 
 int main() {
     try {
-  
+
         const std::string host = setting("HOST", "127.0.0.1");
         const std::uint16_t port = read_port();
         require_free_port(host, port);
