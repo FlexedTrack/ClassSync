@@ -12,9 +12,8 @@
 #include <utility>
 #include <vector>
 
-using crow::json::rvalue;  // JSON we received
-using crow::json::wvalue;  // JSON we send
-
+using crow::json::rvalue;  
+using crow::json::wvalue;  
 namespace {
 
 constexpr std::size_t kMaxBodyBytes = 64 * 1024;
@@ -22,8 +21,6 @@ constexpr std::size_t kMaxMeetings = 20;
 constexpr std::int64_t kSessionSeconds = 7 * 24 * 60 * 60;
 const std::string kDefaultColor = "#4F46E5";
 
-// Throw this anywhere in a route to stop and send an error to the client.
-// `field` names the input that was wrong, so the frontend can highlight it.
 struct ApiError {
     int status;
     std::string message;
@@ -41,7 +38,7 @@ std::int64_t now_seconds() {
     return static_cast<std::int64_t>(std::time(nullptr));
 }
 
-// --- Reading requests --------------------------------------------------------
+
 
 rvalue read_json(const crow::request& req) {
     if (req.body.size() > kMaxBodyBytes) throw ApiError{413, "The request is too large"};
@@ -59,14 +56,12 @@ std::string trim(const std::string& text) {
     return text.substr(first, text.find_last_not_of(spaces) - first + 1);
 }
 
-// Counts characters rather than bytes, so accented letters and emoji are not penalised.
 std::size_t character_count(const std::string& utf8) {
     return static_cast<std::size_t>(std::count_if(utf8.begin(), utf8.end(), [](unsigned char c) {
         return (c & 0xC0) != 0x80;
     }));
 }
 
-// Reads a text field exactly as sent. A missing or null field counts as empty.
 std::string read_raw_text(const rvalue& body, const std::string& field) {
     if (!body.has(field) || body[field].t() == crow::json::type::Null) return "";
     if (body[field].t() != crow::json::type::String) {
@@ -96,7 +91,7 @@ std::string read_email(const rvalue& body) {
     std::transform(email.begin(), email.end(), email.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
-    // Only catches obvious typos. Sending a message is the only real test of an address.
+
     const auto at = email.find('@');
     const auto dot = email.rfind('.');
     const bool has_space = std::any_of(email.begin(), email.end(),
@@ -109,7 +104,7 @@ std::string read_email(const rvalue& body) {
 }
 
 std::string read_new_password(const rvalue& body) {
-    const std::string password = read_raw_text(body, "password");  // spaces are allowed, so no trim
+    const std::string password = read_raw_text(body, "password");  
     const std::size_t length = character_count(password);
     if (length < 8 || length > 128) {
         throw ApiError{400, "password must be 8 to 128 characters", "password"};
@@ -173,7 +168,7 @@ ClassInfo read_class(const crow::request& req) {
     return info;
 }
 
-// --- Writing responses -------------------------------------------------------
+
 
 wvalue to_json(const User& user) {
     wvalue json;
@@ -191,12 +186,12 @@ wvalue to_json(const Meeting& meeting) {
     return json;
 }
 
-// Declared here because the list version below needs to know about them.
+
 wvalue to_json(const ClassInfo& info);
 wvalue to_json(const Conflict& conflict);
 wvalue to_json(const ScheduleEntry& entry);
 
-// Turns a list of any of the types above into a JSON array.
+
 template <typename T>
 wvalue to_json(const std::vector<T>& items) {
     wvalue::list list;
@@ -257,7 +252,7 @@ crow::response save_response(const SaveResult& result, int success_status) {
     return crow::response(success_status, body);
 }
 
-// --- Login -------------------------------------------------------------------
+
 
 // Reads the token from the "Authorization: Bearer <token>" header.
 std::string read_token(const crow::request& req) {
@@ -301,8 +296,7 @@ void register_auth_routes(App& app, Database& database) {
 
     CROW_ROUTE(app, "/api/auth/login")
         .methods(crow::HTTPMethod::Post)([&database](const crow::request& req) {
-            // Used when the email is unknown, so that case takes as long as a wrong password
-            // and the response time does not reveal who has an account.
+
             static const std::string unknown_user_hash = hash_password(create_token());
 
             const rvalue body = read_json(req);
@@ -328,8 +322,6 @@ void register_auth_routes(App& app, Database& database) {
         return crow::response(body);
     });
 }
-
-// --- Classes -----------------------------------------------------------------
 
 void register_class_routes(App& app, Database& database) {
     CROW_ROUTE(app, "/api/classes")([&database](const crow::request& req) {
@@ -360,7 +352,7 @@ void register_class_routes(App& app, Database& database) {
             const User user = require_user(req, database);
             ClassInfo info = read_class(req);
             info.id = static_cast<std::int64_t>(id);
-            // save_class treats 0 as "add a new class", and no saved class ever has id 0.
+  
             if (info.id == 0) throw ApiError{404, "Class not found"};
             return save_response(database.save_class(user.id, std::move(info)), 200);
         });
@@ -374,7 +366,7 @@ void register_class_routes(App& app, Database& database) {
             return crow::response(204);
         });
 
-    // Lets the form warn about a clash while the user is still typing. Saves nothing.
+
     CROW_ROUTE(app, "/api/classes/check-conflicts")
         .methods(crow::HTTPMethod::Post)([&database](const crow::request& req) {
             const User user = require_user(req, database);
@@ -398,10 +390,10 @@ void register_class_routes(App& app, Database& database) {
         });
 }
 
-// --- Schedules ---------------------------------------------------------------
+
 
 void register_schedule_routes(App& app, Database& database) {
-    // ?date=2026-12-21 or ?day=Monday. With neither, today.
+
     CROW_ROUTE(app, "/api/schedule/daily")([&database](const crow::request& req) {
         const User user = require_user(req, database);
         const char* const date_param = req.url_params.get("date");
@@ -445,17 +437,17 @@ void register_schedule_routes(App& app, Database& database) {
     });
 }
 
-}  // namespace
+} 
 
 void register_routes(App& app, Database& database) {
-    // Every exception thrown by a route ends up here.
+
     app.exception_handler([](crow::response& res) {
         try {
             throw;
         } catch (const ApiError& error) {
             res = error_response(error);
         } catch (const std::exception& error) {
-            // Details go to the server log only; they could reveal internals to a client.
+
             CROW_LOG_ERROR << "Request failed: " << error.what();
             res = error_response({500, "Something went wrong on the server"});
         }

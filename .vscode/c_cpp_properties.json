@@ -1,0 +1,17 @@
+{
+  "configurations": [
+    {
+      "name": "Backend",
+      "compilerPath": "C:/msys64/ucrt64/bin/g++.exe",
+      "intelliSenseMode": "windows-gcc-x64",
+      "cppStandard": "c++20",
+      "includePath": [
+        "${workspaceFolder}/backend/src",
+        "${workspaceFolder}/backend/third_party",
+        "${workspaceFolder}/backend/third_party/asio"
+      ],
+      "defines": ["ASIO_STANDALONE", "_WIN32_WINNT=0x0A00"]
+    }
+  ],
+  "version": 4
+}

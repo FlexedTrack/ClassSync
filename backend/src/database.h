@@ -22,19 +22,17 @@ enum class SaveStatus { Saved, NotFound, Conflict };
 
 struct SaveResult {
     SaveStatus status = SaveStatus::Saved;
-    ClassInfo saved;                  // filled in when status is Saved
-    std::vector<Conflict> conflicts;  // filled in when status is Conflict
+    ClassInfo saved;                  
+    std::vector<Conflict> conflicts;  
 };
 
 class Database {
 public:
-    // Opens the file, creating it and its tables if needed. ":memory:" makes a temporary one.
     explicit Database(const std::string& path);
     ~Database();
     Database(const Database&) = delete;
     Database& operator=(const Database&) = delete;
 
-    // Returns nullopt when the email address is already registered.
     std::optional<User> create_user(const std::string& name, const std::string& email,
                                     const std::string& password_hash);
     std::optional<User> find_user_by_email(const std::string& email);
@@ -45,13 +43,10 @@ public:
     void delete_session(const std::string& token_hash);
     void delete_expired_sessions(std::int64_t now);
 
-    // Every class call takes the user's id, so one user can never reach another's classes.
     std::vector<ClassInfo> list_classes(std::int64_t user_id);
     std::optional<ClassInfo> find_class(std::int64_t user_id, std::int64_t class_id);
     bool delete_class(std::int64_t user_id, std::int64_t class_id);
 
-    // Saves a class unless it overlaps another one. An id of 0 adds a new class;
-    // any other id replaces that class.
     SaveResult save_class(std::int64_t user_id, ClassInfo info);
 
 private:
@@ -60,6 +55,6 @@ private:
     std::vector<ClassInfo> load_classes(std::int64_t user_id);
 
     sqlite3* db_ = nullptr;
-    // Crow handles requests on several threads, which share this one connection.
+
     std::mutex mutex_;
 };

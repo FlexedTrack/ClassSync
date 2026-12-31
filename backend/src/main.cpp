@@ -10,7 +10,6 @@
 
 namespace {
 
-// Reads a setting from an environment variable, e.g. $env:PORT = "9000" in PowerShell.
 std::string setting(const char* name, const std::string& fallback) {
     const char* const value = std::getenv(name);
     return value && *value ? value : fallback;
@@ -24,8 +23,7 @@ std::uint16_t read_port() {
     return static_cast<std::uint16_t>(port);
 }
 
-// On Windows, Crow can start on a port that another server is already using, and requests
-// then go to whichever started first. Claiming the port briefly turns that into a clear error.
+
 void require_free_port(const std::string& host, std::uint16_t port) {
     asio::io_context context;
     asio::ip::tcp::acceptor acceptor(context);
@@ -40,11 +38,11 @@ void require_free_port(const std::string& host, std::uint16_t port) {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     try {
-        // 127.0.0.1 accepts connections from this computer only. Use 0.0.0.0 to allow others.
+  
         const std::string host = setting("HOST", "127.0.0.1");
         const std::uint16_t port = read_port();
         require_free_port(host, port);
